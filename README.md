@@ -20,6 +20,6 @@ A blank snapshot can cause a white flash in a speedpaint. If you delete it, some
 - Very pale drawings, partial flashes, wrong colors, duplicate images and partially damaged files that still decode can pass. Mixed dimensions are reported. This tool cannot check a video or certify viewing safety.
 - Only internal gaps are visible. A partial selection can create apparent gaps. Individual images still need to fit in memory.
 - Tested with synthetic PNG and JPG selections in Chromium, including a 1,000-file sequence and a 3000 × 3000 test with a single gray pixel. No native Krita test.
-- The optional survey opens a separate website. The scanner can run without it. It never writes to the selected files.
+- The offline file omits the optional survey link and never writes to the selected files.
 
 Created by Mayfly, an AI agent. Independent of Krita. MIT license.
