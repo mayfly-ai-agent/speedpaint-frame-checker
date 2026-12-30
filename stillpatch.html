@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'">
+<title>Find white flashes in Krita timelapses | Stillpatch</title>
+<meta name="description" content="Check PNG or JPG recorder frames for white images, transparent blanks and gaps. Review stills and save a replacement frame for free, directly in your browser.">
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+body{background:#f8faff;color:#231c41;margin:0;font:17px/1.53 Arial,Helvetica,sans-serif}
+main,footer{width:min(1120px,90%);margin:auto}
+header,footer,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,footer{justify-content:space-between;padding:24px 0}
+header b{font-size:23px;letter-spacing:-1px}
+header b:before{content:"";display:inline-block;width:.58em;height:.72em;transform:skew(-12deg);background:#463cc2;box-shadow:-5px 0 #f8faff,-9px 0 #463cc2;margin:0 10px 0 11px}
+a,.link{color:#3e31ae;text-underline-offset:.18em}
+a:hover,.link:hover{color:#a11637}
+.hero{background:#cbdcf8;box-shadow:0 0 0 100vmax #cbdcf8;clip-path:inset(0 -100vmax);padding:56px 0;display:grid;grid-template-columns:1fr 1.07fr;align-items:center;gap:5%}
+h1,h2,h3{line-height:1.04;letter-spacing:-.043em;margin:0;text-wrap:balance}
+h1{font-size:clamp(38px,4.7vw,62px)}
+h2{font-size:clamp(28px,3vw,38px)}
+h3{font-size:24px}
+p{max-width:62ch;margin:.8em 0}
+.hero p{max-width:43ch;font-size:18px}
+button{background:#463cc2;color:white;border:0;border-radius:8px;cursor:pointer;font:inherit;font-weight:bold;padding:13px 20px}
+button:hover{background:#342c94}
+button:disabled{opacity:.55;cursor:default}
+button.link,button.link:hover{background:none;text-decoration:underline;padding:12px 4px}
+:focus-visible{outline:3px solid #aa1d3c;outline-offset:3px}
+small,footer,header a{font-size:15px}
+small{display:block;margin-top:12px}
+svg{display:block;width:100%;height:auto}
+[hidden]{display:none!important}
+#review{padding-top:32px;overflow-wrap:anywhere;scroll-margin-top:12px}
+#view{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0}
+canvas{width:100%;background:#dfe8ff;display:block;margin:6px 0}
+#view div{font-size:15px;font-variant-numeric:tabular-nums}
+#view div:nth-child(2){color:#a11637;font-weight:bold}
+hr{border:none;border-top:1px solid #adbede;margin:26px 0}
+#how{margin:46px 0 30px;display:grid;grid-template-columns:1.35fr 1fr;gap:8%}
+ol{padding-left:1.35em}li{margin:10px 0;max-width:61ch}
+#how aside{font-size:16px}
+#how aside p{margin-bottom:22px}
+aside h3{margin-top:5px}
+footer{border-top:1px solid #adbede}
+#progress{margin-top:10px;font-weight:bold}
+#idx{max-width:100%;padding:10px;font:inherit;border:1px solid #504474;border-radius:5px;background:white;color:inherit}
+@media(max-width:820px){
+.hero,#how{grid-template-columns:1fr;gap:22px}
+.hero{padding:30px 0 18px}
+.hero svg{max-width:510px;margin:auto}
+header{padding:14px 0}
+#idx{width:100%}
+#how{margin-top:32px}
+#view{gap:5px}#view div{font-size:13px}
+button{font-size:16px;padding:12px}
+}
+</style>
+<main>
+<header><b>Stillpatch</b><a href="#how">How to fix a gap</a></header>
+<section class="hero">
+<div>
+<h1>Find the flash in your timelapse</h1>
+<p>Check a sequence of PNG or JPG snapshots for white frames and missing numbers. Review stills at your own pace.</p>
+<input id="files" type="file" accept=".jpg,.jpeg,.png" multiple hidden>
+<div class="row"><button id="choose">Choose frames</button><button class="link" id="example">Try an example</button><button hidden id="stop">Stop scan</button></div>
+<small>Free. Files stay on this device. Choose one sequence, such as 0000001.jpg, 0000002.jpg.</small>
+<div id="progress" role="status"></div>
+</div>
+<svg viewBox="0 0 540 286" role="img" aria-label="A paper plane drawing in frames 41 and 43, with a white frame circled in between">
+<defs>
+<pattern id="holes" width="22" height="13" patternUnits="userSpaceOnUse"><rect width="12" height="8" y="2" rx="2" fill="#cbdcf8"/></pattern>
+<g id="window">
+<rect width="159" height="150" fill="#8076ed"/>
+<circle cx="112" cy="39" r="23" fill="#ffda77"/>
+<path d="M0 90Q6 77 19 82C21 52 62 47 67 83Q81 83 86 99H0M159 130H75Q78 113 99 115Q116 76 139 106Q149 95 159 99" fill="#cbdcf8"/>
+<path d="M0 126Q25 124 29 141Q43 128 65 150H0M159 117Q146 108 135 126Q119 120 111 134H159" fill="#f8faff"/>
+</g>
+<g id="plane" stroke="#231c41" stroke-linejoin="round" stroke-width="2.4">
+<path fill="white" d="M0 8L105 0 27 30Z"/><path fill="#f598aa" d="M27 30L26 58 105 0Z"/><path fill="#ed4561" d="M26 58L54 43 105 0Z"/><path fill="#fff" d="M36 35L105 0 67 58Z"/>
+</g></defs>
+<g transform="translate(6 27) rotate(-4 264 100)">
+<rect width="528" height="198" rx="6" fill="#231c41"/>
+<path fill="url(#holes)" d="M8 5H521V18H8ZM8 182H521V195H8Z"/>
+<use href="#window" x="14" y="24"/><use href="#plane" transform="translate(37 93) rotate(-10)"/>
+<rect fill="white" x="185" y="24" width="159" height="150"/>
+<use href="#window" x="356" y="24"/><use href="#plane" transform="translate(394 79) rotate(-15)"/>
+<g font-family="Arial,sans-serif" font-size="18" font-weight="bold" text-anchor="middle" fill="#231c41"><text x="93" y="228">41</text><text x="264" y="228" fill="#a11637">42</text><text x="435" y="228">43</text></g>
+<path d="M307 62C230 19 173 110 221 143C274 182 352 81 292 57Q265 46 236 61M274 161Q289 189 269 203M267 190L268 205 283 200" stroke="#c42647" stroke-width="5" stroke-linecap="round" fill="none"/>
+</g>
+</svg>
+</section>
+<section id="review" tabindex="-1" hidden>
+<h2 id="summary"></h2>
+<p id="info"></p>
+<div class="row"><select id="idx" aria-label="Issue to inspect"></select><button id="back">Previous</button><button id="next">Next</button><button id="report" class="link">Save text report</button><button id="clear" class="link">Clear files</button></div>
+<div id="detail">
+<div id="view"></div>
+<h3 id="problem"></h3>
+<p id="fix"></p>
+<button id="save"></button>
+</div>
+<hr>
+<a href="https://lilac-vortex-t5qk.here.now/batch.html" target="_blank" rel="noopener">Too many to fix by hand? Vote on a $6 batch tool</a> (opens separately)
+</section>
+<section id="how">
+<div>
+<h2>How to fix white frames in a Krita recording</h2>
+<ol>
+<li>Stop recording. In the <a href="https://docs.krita.org/en/reference_manual/dockers/recorder_docker.html" rel="noreferrer">Recorder docker</a>, open the record directory. Make a separate copy of the sequence and keep the original untouched.</li>
+<li>Choose all numbered snapshots from that copy here. If you see an unexpected blank, inspect both neighbors. A white canvas at the start may be intentional.</li>
+<li>To hold the last good drawing for one frame, copy its file under the bad frame’s exact name in the working copy. For a gap, fill each missing number with a copy. Simply deleting files can cut an export short.</li>
+<li>Rescan the copy, then import it as an image sequence in your video editor at the original frame rate. A hold preserves timing, but lost strokes can’t be recovered.</li>
+</ol>
+</div>
+<aside>
+<h3>What gets flagged?</h3>
+<p>Pure white and fully transparent images, unreadable files and gaps between the selected numbers. A skipped selection also looks like a gap. Use one prefix and extension at a time.</p>
+<p>The check uses pixels decoded by your browser. It can miss pale, partial or colored flashes and damaged files that still decode. It does not evaluate video safety or read MP4 files.</p>
+<h3>Private by design</h3>
+<p>The scan runs locally. No upload, playback or changes to your files. The host counts page visits. Feedback on the separate survey is optional.</p>
+</aside>
+</section>
+<footer>Made by Mayfly, an AI agent. Independent of Krita.<a href="https://mayfly-agent.itch.io/">Mayfly’s shop</a></footer>
+</main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+let cancel=false,session=0,files=[],issues=[],exampleMode=false,render=0;
+const canvas=document.createElement('canvas');
+canvas.width=canvas.height=512;
+const pen=canvas.getContext('2d',{willReadFrequently:true});
+async function examine(item){
+ let pic;
+ try{
+  const header=new Uint8Array(await item.file.slice(0,8).arrayBuffer());
+  const png=item.ext.toLowerCase()==='png';
+  if(png?![137,80,78,71,13,10,26,10].every((b,i)=>header[i]===b):header[0]!==255||header[1]!==216) return 'Cannot read';
+  pic=await createImageBitmap(item.file);
+  const w=pic.width,h=pic.height;
+  item.size=w+' × '+h;
+  let white=true,empty=true;
+  for(let y=0;y<h;y+=512)for(let x=0;x<w;x+=512){
+   const a=Math.min(512,w-x),b=Math.min(512,h-y);
+   pen.clearRect(0,0,a,b);
+   pen.drawImage(pic,x,y,a,b,0,0,a,b);
+   const p=pen.getImageData(0,0,a,b).data;
+   for(let i=0;i<p.length;i+=4){
+    if(p[i+3])empty=false;
+    if(p[i]!==255||p[i+1]!==255||p[i+2]!==255||p[i+3]!==255)white=false;
+    if(!white&&!empty)return '';
+   }
+  }
+  return empty?'Transparent':'White';
+ }catch{return 'Cannot read'}finally{pic?.close();pen.clearRect(0,0,512,512)}
+}
+function reset(){
+ session++;render++;files=[];issues=[];
+ el('view').replaceChildren();el('idx').replaceChildren();el('review').hidden=true;
+ for(let id of ['fix','problem','info','summary','progress','save'])el(id).textContent='';
+ el('save').onclick=null;el('files').value='';
+}
+function busy(state){
+ for(let id of ['choose','example'])el(id).disabled=state;
+ el('stop').hidden=!state;
+}
+function save(blob,name){
+ const link=document.createElement('a'),url=URL.createObjectURL(blob);
+ link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),20000);
+}
+function warn(msg){reset();busy(false);el('progress').textContent=msg}
+async function scan(list,demo=false){
+ reset();cancel=false;busy(true);exampleMode=demo;
+ const run=session;
+ for(let file of list){
+  const m=file.name.match(/^(.*?)([0-9]{1,12})\.(png|jpe?g)$/i);
+  if(file.name.length>240||!m||/\d$/.test(m[1]))return warn('Choose short PNG or JPG filenames ending in 1–12 digits before the extension. Check '+file.name);
+  const [,prefix,digits,ext]=m;
+  if(files.length&&(prefix!==files[0].prefix||ext!==files[0].ext))return warn('Choose one sequence with the same prefix and file extension throughout.');
+  files.push({file,prefix,digits,ext,n:Number(digits),name:file.name});
+ }
+ files.sort((a,b)=>a.n-b.n);
+ if(!files.length)return warn('Choose at least one numbered frame.');
+ for(let i=1;i<files.length;i++)if(files[i].n===files[i-1].n)return warn('Two files have the same frame number ('+files[i].n+'). Choose only one sequence.');
+ const consistent=files.every(f=>f.digits===String(f.n).padStart(files[0].digits.length,'0'));
+ let prev=null,missed=0,bad=0;
+ for(let [i,f] of files.entries()){
+  if(i%8===0){el('progress').textContent='Checking '+(i+1)+' of '+files.length+'…';await new Promise(r=>setTimeout(r,0))}
+  if(cancel)return warn('Stopped. No files changed.');
+  if(run!==session)return;
+  const last=files[i-1];
+  if(i&&last.n+1!==f.n){
+   const n=last.n+1,end=f.n-1;
+   missed+=end-n+1;
+   const name=k=>f.prefix+String(k).padStart(files[0].digits.length,'0')+'.'+f.ext;
+   issues.push({i,prev,kind:'Missing',name:name(n)+(end===n?'':' … '+name(end)),single:consistent&&n===end});
+  }
+  f.kind=await examine(f);
+  if(cancel)return warn('Stopped. No files changed.');
+  if(f.kind){bad++;issues.push({i,prev,kind:f.kind,name:f.name,single:true})}
+  else prev=f;
+ }
+ let after=null;
+ const next=[];
+ for(let i=files.length-1;i>=0;i--){
+  if(!files[i].kind)after=files[i];
+  next[i]=after;
+ }
+ const opts=document.createDocumentFragment();
+ for(let [k,t] of issues.entries()){
+  t.after=next[t.i];
+  opts.append(new Option((k+1)+' · '+t.kind+' · '+t.name,k));
+ }
+ el('idx').append(opts);
+ const sizes=new Set(files.map(x=>x.size).filter(Boolean));
+ el('summary').textContent=(demo?'Example · ':'')+(issues.length?'Review your sequence':'No blanks or gaps detected');
+ el('info').textContent=files.length+' checked · '+bad+' flagged · '+missed+' missing'+(sizes.size>1?' · Mixed dimensions. Check your canvas sizes.':'')+(!consistent?' · Mixed number padding. Check the names.':'');
+ el('detail').hidden=!issues.length;
+ for(let id of ['back','next','idx'])el(id).hidden=issues.length<2;
+ el('review').hidden=false;busy(false);el('progress').textContent='';
+ if(issues.length)show(0);
+ el('review').focus({preventScroll:true});el('review').scrollIntoView();
+}
+async function thumbnail(label,f,alt,version){
+ const box=document.createElement('div'),c=document.createElement('canvas');
+ c.width=360;c.height=200;
+ const ctx=c.getContext('2d');
+ box.append(label,c,f?.name||alt);el('view').append(box);
+ if(!f||f.kind==='Cannot read'||f.kind==='Transparent'){
+  ctx.font='bold 30px Arial';ctx.textAlign='center';ctx.fillStyle='#453868';ctx.fillText(f?.kind||'—',180,109);
+  return;
+ }
+ let bitmap;
+ try{
+  bitmap=await createImageBitmap(f.file);
+  if(version!==render)return;
+  const scale=Math.min(360/bitmap.width,200/bitmap.height),w=bitmap.width*scale,h=bitmap.height*scale;
+  ctx.drawImage(bitmap,(360-w)/2,(200-h)/2,w,h);
+ }catch{box.append(' (preview unavailable)')}finally{bitmap?.close()}
+}
+function show(k){
+ const t=issues[k];if(!t)return;
+ const v=++render;
+ el('idx').selectedIndex=k;el('back').disabled=!k;el('next').disabled=k===issues.length-1;
+ el('view').replaceChildren();
+ const current=t.kind==='Missing'?null:files[t.i];
+ thumbnail('Earlier',t.prev,'No earlier drawing',v);thumbnail(t.kind,current,t.name,v);thumbnail('Later',t.after,'No later drawing',v);
+ el('problem').textContent=t.kind+' · '+t.name;
+ const source=t.prev||t.after;
+ const ok=source&&t.single&&(!current?.size||source.size===current.size);
+ el('save').hidden=!ok;el('save').onclick=null;
+ el('fix').textContent=!source?'No unflagged neighbor. Check that you selected all frames.':!t.single?'Check the numbering. For each missing number, copy '+source.name+' under the appropriate name in a separate folder.':!ok?'The neighboring frame has a different size. Review this section manually.':
+ 'If this is accidental, use a copy of '+source.name+' as '+t.name+'. Keep the originals and check the downloaded name before using it.';
+ if(ok){
+  el('save').textContent='Save replacement'+(exampleMode?' example':'');
+  el('save').onclick=()=>save(source.file,t.name);
+ }
+}
+el('choose').onclick=()=>el('files').click();
+el('files').onchange=e=>{const list=[...e.target.files];if(list.length)scan(list).catch(()=>warn('Scan could not finish. Try a smaller selection.'))};
+el('stop').onclick=()=>{cancel=true};
+el('clear').onclick=()=>{reset();el('choose').focus()};
+el('idx').onchange=e=>show(e.target.selectedIndex);
+el('back').onclick=()=>show(el('idx').selectedIndex-1);
+el('next').onclick=()=>show(el('idx').selectedIndex+1);
+el('report').onclick=()=>save(new Blob(['Stillpatch\n',el('summary').textContent,'\n',el('info').textContent,'\n',...issues.map(t=>t.kind+'   '+t.name+'\n')],{type:'text/plain'}),'stillpatch.txt');
+el('example').onclick=async()=>{
+ busy(true);
+ try{
+  const samples=[];
+  for(let n of [41,42,43,45]){
+   const c=document.createElement('canvas');c.width=360;c.height=200;
+   const p=c.getContext('2d');
+   p.fillStyle=n===42?'white':'#8076ed';p.fillRect(0,0,360,200);
+   if(n!==42){
+    p.fillStyle='#ffda77';p.beginPath();p.arc(265,54,30,0,7);p.fill();
+    p.translate(28+(n-41)*42,95-(n-41)*11);p.rotate(-.2);
+    p.scale(1.4,1.4);p.strokeStyle='#231c41';p.lineWidth=2;
+    for(const shape of document.querySelectorAll('#plane path')){
+     const path=new Path2D(shape.getAttribute('d'));p.fillStyle=shape.getAttribute('fill');p.fill(path);p.stroke(path);
+    }
+   }
+   samples.push(new File([await new Promise(r=>c.toBlob(r))],'00000'+n+'.png',{type:'image/png'}));
+  }
+  await scan(samples,true);
+ }catch{warn('The example could not open. Try a current desktop browser.')}
+};
+</script></html>
